@@ -16,6 +16,16 @@
 
 set -u
 
+log() {
+    echo "voiceproc-access: $*"
+    for d in /boot/firmware /boot; do
+        if [ -d "$d" ] && [ -w "$d" ]; then
+            echo "$(date '+%Y-%m-%d %H:%M:%S') Zugang: $*" >>"$d/voiceproc-log.txt" 2>/dev/null
+            break
+        fi
+    done
+}
+
 FILE=""
 for candidate in /boot/firmware/voiceproc-access.txt /boot/voiceproc-access.txt; do
     [ -f "$candidate" ] && FILE="$candidate" && break
@@ -34,18 +44,18 @@ shred -u "$FILE" 2>/dev/null || rm -f "$FILE"
 user="${user:-admin}"
 
 if ! [[ "$user" =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || [ "$user" = "voiceproc" ] || [ "$user" = "root" ]; then
-    echo "voiceproc-access: invalid user name '$user'"
+    log "ungültiger Benutzername '$user' (klein, mit Buchstabe beginnen, nicht voiceproc/root)"
     exit 0
 fi
 
 if [ ${#password} -lt 6 ]; then
-    echo "voiceproc-access: password too short (at least 6 characters)"
+    log "Passwort zu kurz (mindestens 6 Zeichen)"
     exit 0
 fi
 
 if ! id "$user" >/dev/null 2>&1; then
     useradd --create-home --shell /bin/bash --comment "VOICEPROC service access" "$user"
-    echo "voiceproc-access: user $user created"
+    log "Benutzer $user angelegt"
 fi
 
 for group in sudo adm dialout audio video plugdev netdev; do
@@ -53,7 +63,10 @@ for group in sudo adm dialout audio video plugdev netdev; do
 done
 
 printf '%s:%s\n' "$user" "$password" | chpasswd
-echo "voiceproc-access: password of $user set"
+log "Passwort von $user gesetzt"
 
-systemctl enable --now ssh >/dev/null 2>&1 || systemctl enable --now sshd >/dev/null 2>&1 || true
-echo "voiceproc-access: SSH on - ssh $user@voiceproc.local"
+# --no-block: diese Unit läuft "Before=ssh.service" - ein blockierendes
+# "enable --now" würde auf ssh warten und ssh auf uns (Verklemmung)
+systemctl enable ssh >/dev/null 2>&1 || systemctl enable sshd >/dev/null 2>&1 || true
+systemctl start --no-block ssh >/dev/null 2>&1 || systemctl start --no-block sshd >/dev/null 2>&1 || true
+log "SSH on - ssh $user@voiceproc.local"

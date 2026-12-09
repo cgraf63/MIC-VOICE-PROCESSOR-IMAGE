@@ -5,6 +5,7 @@ Before=ssh.service
 
 [Service]
 Type=oneshot
+TimeoutStartSec=120
 ExecStart=/usr/local/lib/voiceproc/voiceproc-access.sh
 
 [Install]
