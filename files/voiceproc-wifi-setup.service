@@ -1,0 +1,13 @@
+[Unit]
+Description=MIC VOICE PROCESSOR WLAN-Einrichtung (Hotspot nur ohne Netzwerk)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/voiceproc/wifi-setup.py
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

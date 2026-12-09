@@ -1,0 +1,78 @@
+# Baut das fertige Image (Actions -> Image bauen -> Run workflow).
+# Das Image bleibt in diesem PRIVATEN Repo: jeder Lauf legt es in ein
+# (privates) Release "v<version>" - rechts auf der Repo-Seite unter Releases.
+#
+# x86-Runner + qemu (arm64-Runner sind nur für öffentliche Repos kostenlos).
+# Abgeleitet vom Image-Workflow des SHACK-SERVER.
+
+name: Image bauen
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image-Version (leer = Datum, z. B. 2026.12.09)"
+        required: false
+        default: ""
+      branch:
+        description: "Branch von MIC-VOICE-PROCESSOR"
+        required: false
+        default: "main"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Speicherplatz freigeben
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y parted e2fsprogs zerofree xz-utils fdisk util-linux git
+
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then v="${GITHUB_REF_NAME#v}"
+          elif [ -n "${{ inputs.version }}" ]; then v="${{ inputs.version }}"
+          else v="$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v"
+
+      - name: Image bauen
+        run: sudo WORK_DIR="$RUNNER_TEMP/work" ./build.sh --version "${{ steps.version.outputs.version }}" --branch "${{ inputs.branch || 'main' }}"
+
+      # Das Image kommt in ein Release dieses PRIVATEN Repos (zählt nicht zum
+      # Artefakt-Speicher und wird nicht nach 30 Tagen gelöscht).
+      # Gleiche Version nochmals: die Dateien werden ersetzt.
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v${VERSION}"
+          notes=$(ls out/*.info.txt 2>/dev/null | head -1)
+          [ -n "$notes" ] || { notes="$RUNNER_TEMP/notes.txt"; echo "MIC VOICE PROCESSOR Image ${VERSION}" > "$notes"; }
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" out/* --clobber
+          else
+            gh release create "$tag" out/* \
+              --target "${GITHUB_SHA}" \
+              --title "MIC VOICE PROCESSOR Image ${VERSION}" \
+              --notes-file "$notes"
+          fi

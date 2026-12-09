@@ -1,0 +1,11 @@
+[Unit]
+Description=MIC VOICE PROCESSOR Service-Zugang (voiceproc-access.txt auf der Boot-Partition)
+After=local-fs.target
+Before=ssh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/voiceproc/voiceproc-access.sh
+
+[Install]
+WantedBy=multi-user.target
