@@ -1,5 +1,5 @@
 [Unit]
-Description=MIC VOICE PROCESSOR Service-Zugang (voiceproc-access.txt auf der Boot-Partition)
+Description=MIC VOICE PROCESSOR service access (voiceproc-access.txt on the boot partition)
 After=local-fs.target
 Before=ssh.service
 

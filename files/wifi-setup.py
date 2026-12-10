@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-MIC VOICE PROCESSOR - WLAN-Einrichtung (nur im fertigen Image)
-Abgeleitet von der WLAN-Einrichtung des SHACK-SERVER-Images.
+MIC VOICE PROCESSOR - Wi-Fi setup (ready-made image only)
+Derived from the Wi-Fi setup of the SHACK-SERVER image.
 
 At boot: when the Pi has no network (no cable, no working Wi-Fi), it opens
 the Wi-Fi "VOICEPROC-Setup". A phone that joins it gets a page (captive
@@ -49,12 +49,12 @@ RETRY_IDLE = 300            # hotspot unused this long -> try the saved Wi-Fi ag
 RETRY_WAIT = 60
 
 COUNTRIES = [
-    ("CH", "Schweiz"), ("DE", "Deutschland"), ("AT", "Österreich"), ("LI", "Liechtenstein"),
-    ("FR", "Frankreich"), ("IT", "Italien"), ("NL", "Niederlande"), ("BE", "Belgien"),
-    ("LU", "Luxemburg"), ("GB", "Grossbritannien"), ("IE", "Irland"), ("ES", "Spanien"),
-    ("PT", "Portugal"), ("DK", "Dänemark"), ("SE", "Schweden"), ("NO", "Norwegen"),
-    ("FI", "Finnland"), ("PL", "Polen"), ("CZ", "Tschechien"), ("US", "USA"),
-    ("CA", "Kanada"), ("AU", "Australien"), ("NZ", "Neuseeland"), ("JP", "Japan"),
+    ("CH", "Switzerland"), ("DE", "Germany"), ("AT", "Austria"), ("LI", "Liechtenstein"),
+    ("FR", "France"), ("IT", "Italy"), ("NL", "Netherlands"), ("BE", "Belgium"),
+    ("LU", "Luxembourg"), ("GB", "United Kingdom"), ("IE", "Ireland"), ("ES", "Spain"),
+    ("PT", "Portugal"), ("DK", "Denmark"), ("SE", "Sweden"), ("NO", "Norway"),
+    ("FI", "Finland"), ("PL", "Poland"), ("CZ", "Czechia"), ("US", "United States"),
+    ("CA", "Canada"), ("AU", "Australia"), ("NZ", "New Zealand"), ("JP", "Japan"),
 ]
 
 
@@ -63,7 +63,7 @@ BOOT_LOG_MAX = 256 * 1024
 
 
 def log(message):
-    """Ins Journal und zusätzlich auf die Boot-Partition (am PC lesbar)."""
+    """To the journal and to the boot partition (readable on a PC)."""
     print(message, flush=True)
     line = time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n"
     for path in BOOT_LOG:
@@ -83,7 +83,7 @@ def log_status(prefix=""):
     code, out, _ = nmcli("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device")
     ip = run(["hostname", "-I"])[1] or "-"
     sig = run(["iw", "dev", IFACE, "link"])[1].replace("\n", " | ")[:200]
-    log(f"{prefix}IP: {ip} | Geräte: {out.replace(chr(10), ' ; ')} | {sig}")
+    log(f"{prefix}IP: {ip} | devices: {out.replace(chr(10), ' ; ')} | {sig}")
 
 
 def run(args, timeout=60):
@@ -243,7 +243,7 @@ def join(ssid, password, hidden):
         # oft an WPA3 (SAE) - zweiter Versuch fest mit WPA2-PSK
         for profile in created:
             nmcli("connection", "delete", profile)
-        log("zweiter Versuch mit WPA2-PSK")
+        log("second attempt with WPA2-PSK")
         con = f"wifi-{ssid}"[:60]
         nmcli("connection", "delete", con)
         add = ["connection", "add", "type", "wifi", "con-name", con, "ifname", IFACE, "ssid", ssid,
@@ -266,9 +266,9 @@ def join(ssid, password, hidden):
     for profile in created:
         nmcli("connection", "delete", profile)
 
-    message = (err or out or "keine Verbindung").replace("Error: ", "")
+    message = (err or out or "no connection").replace("Error: ", "")
     if "Secrets were required" in message or "802-1X" in message or "password" in message.lower():
-        message = "falsches Passwort?"
+        message = "wrong password?"
     return False, message
 
 
@@ -293,7 +293,7 @@ font-size:17px;font-weight:600;border:0;border-radius:8px;background:#a6ff2e;col
 
 
 def page(title, body):
-    return (f"<!doctype html><html lang=de><head><meta charset=utf-8>"
+    return (f"<!doctype html><html lang=en><head><meta charset=utf-8>"
             f"<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>{html.escape(title)}</title><style>{PAGE_STYLE}</style></head>"
             f"<body><main>{body}</main></body></html>").encode()
@@ -309,42 +309,42 @@ def form_page(networks, error, country):
             f"{' checked' if index == 0 else ''}><span>{esc(net['ssid'])}{lock}</span>"
             f"<small>{net['signal']}%</small></label>")
     items.append("<label class=net><input type=radio name=ssid value=\"\""
-                 f"{'' if networks else ' checked'}><span>Anderes / verstecktes Netz:</span></label>"
-                 "<input type=text name=other placeholder='Netzwerkname (SSID)' autocapitalize=off>")
+                 f"{'' if networks else ' checked'}><span>Other / hidden network:</span></label>"
+                 "<input type=text name=other placeholder='Network name (SSID)' autocapitalize=off>")
     options = "".join(
         f"<option value={code}{' selected' if code == country else ''}>{esc(name)} ({code})</option>"
         for code, name in COUNTRIES)
     if country and country not in dict(COUNTRIES):
         options += f"<option value={esc(country)} selected>{esc(country)}</option>"
     body = (
-        "<h1>VOICE PROC</h1><p class=sub>Mit deinem WLAN verbinden</p>"
-        + (f"<div class=err>Letzter Versuch fehlgeschlagen: {esc(error)}</div>" if error else "")
+        "<h1>VOICE PROC</h1><p class=sub>Connect to your Wi-Fi</p>"
+        + (f"<div class=err>Last attempt failed: {esc(error)}</div>" if error else "")
         + "<form method=post action=/connect>"
         + "".join(items)
-        + "<label class=f for=pw>Passwort</label>"
+        + "<label class=f for=pw>Password</label>"
           "<input type=password id=pw name=password autocomplete=off>"
-          "<label class=f for=cc>Land (WLAN-Kanäle)</label>"
+          "<label class=f for=cc>Country (Wi-Fi channels)</label>"
           f"<select id=cc name=country>{options}</select>"
-          "<button type=submit>Verbinden</button></form>"
-          f"<a class=direct href='http://{AP_IP}:{APP_PORT}/'>Ohne WLAN weiter: Voice-Prozessor direkt öffnen</a>"
-          "<p class=note>Mit Netzwerkkabel ist dieser Schritt nicht nötig. Die Audio-Verarbeitung "
-          "läuft auch ohne WLAN.</p>")
-    return page("VOICE PROC WLAN", body)
+          "<button type=submit>Connect</button></form>"
+          f"<a class=direct href='http://{AP_IP}:{APP_PORT}/'>Continue without Wi-Fi: open the voice processor</a>"
+          "<p class=note>With a network cable plugged in, this step is not needed. The audio "
+          "processing keeps running without Wi-Fi.</p>")
+    return page("VOICE PROC Wi-Fi", body)
 
 
 def connecting_page(ssid):
     esc = html.escape
     body = (
-        "<h1>Verbinde …</h1>"
-        f"<p>Der Voice-Prozessor verbindet sich jetzt mit <b>{esc(ssid)}</b>. Das WLAN "
-        f"<b>{esc(HOTSPOT_SSID)}</b> verschwindet.</p>"
-        "<p>Verbinde dein Handy wieder mit deinem WLAN und öffne in etwa einer Minute:</p>"
+        "<h1>Connecting …</h1>"
+        f"<p>The voice processor now joins <b>{esc(ssid)}</b>. The Wi-Fi "
+        f"<b>{esc(HOTSPOT_SSID)}</b> disappears.</p>"
+        "<p>Connect your phone to your home Wi-Fi again and open, in about one minute:</p>"
         f"<p><a href='http://{APP_HOST}.local:{APP_PORT}/'>http://{APP_HOST}.local:{APP_PORT}/</a></p>"
-        "<p class=note>Öffnet sich die Adresse nicht (manche Android-Handys), such im Router die "
-        f"IP-Adresse von \"{APP_HOST}\" und öffne http://&lt;IP&gt;:{APP_PORT}/."
-        f"<br><br>Erscheint <b>{esc(HOTSPOT_SSID)}</b> wieder, hat die Verbindung nicht "
-        "geklappt (falsches Passwort?). Dann erneut verbinden und nochmals versuchen.</p>")
-    return page("Verbinde", body)
+        "<p class=note>If that address does not open (some Android phones), look up the "
+        f"IP address of \"{APP_HOST}\" in your router and open http://&lt;IP&gt;:{APP_PORT}/."
+        f"<br><br>If <b>{esc(HOTSPOT_SSID)}</b> shows up again, the connection failed "
+        "(wrong password?) - join it again and retry.</p>")
+    return page("Connecting", body)
 
 
 class Portal:
@@ -390,11 +390,11 @@ class Portal:
                 other = value("other").strip()
                 ssid = value("ssid") or other
                 if not ssid or len(ssid.encode()) > 32:
-                    portal.error = "bitte ein Netz wählen"
+                    portal.error = "please choose a network"
                     return self.send(302, b"", {"Location": f"http://{AP_IP}/"})
                 password = value("password")
                 if password and not 8 <= len(password) <= 63:
-                    portal.error = "ein WLAN-Passwort hat 8 bis 63 Zeichen"
+                    portal.error = "a Wi-Fi password has 8 to 63 characters"
                     return self.send(302, b"", {"Location": f"http://{AP_IP}/"})
                 country = value("country").strip().upper()[:2] or portal.country
                 self.send(200, connecting_page(ssid), {"Content-Type": "text/html; charset=utf-8"})
@@ -422,8 +422,8 @@ class Portal:
 # ------------------------------------------------------------------
 
 def watch():
-    """Läuft, solange das Netz da ist. Kehrt zurück, wenn es LOST_AFTER
-    Sekunden lang weg war - dann öffnet main() den Hotspot wieder."""
+    """Runs while the network is up. Returns once it has been gone for
+    LOST_AFTER seconds - then main() opens the hotspot again."""
     log_status("online - ")
     gone_since = None
     last_status = time.time()
@@ -437,9 +437,9 @@ def watch():
             continue
         if gone_since is None:
             gone_since = time.time()
-            log_status("Netz weg - ")
+            log_status("network gone - ")
         elif time.time() - gone_since > LOST_AFTER:
-            log("Netz seit 3 Minuten weg - Hotspot wieder an")
+            log("network gone for 3 minutes - hotspot on again")
             return
 
 
@@ -458,7 +458,7 @@ def main():
         log("Network is up - no hotspot needed")
         watch()
     else:
-        log_status("kein Netz - ")
+        log_status("no network - ")
 
     while True:
         hotspot_loop()
@@ -477,7 +477,7 @@ def read_image_version():
 
 
 def hotspot_loop():
-    """Hotspot + Einrichtungsseite, bis das Netz da ist."""
+    """Hotspot + setup page until the network is up."""
     error = ""
     country = current_country() or "CH"
 

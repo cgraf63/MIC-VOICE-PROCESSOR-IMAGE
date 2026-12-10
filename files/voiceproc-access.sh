@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # MIC VOICE PROCESSOR - Service-Zugang (SSH) ohne Raspberry Pi Imager.
-# Übernommen vom SHACK-SERVER-Image.
+# Taken from the SHACK-SERVER image.
 #
 # A text file  voiceproc-access.txt  on the boot partition (bootfs):
 #
@@ -20,7 +20,7 @@ log() {
     echo "voiceproc-access: $*"
     for d in /boot/firmware /boot; do
         if [ -d "$d" ] && [ -w "$d" ]; then
-            echo "$(date '+%Y-%m-%d %H:%M:%S') Zugang: $*" >>"$d/voiceproc-log.txt" 2>/dev/null
+            echo "$(date '+%Y-%m-%d %H:%M:%S') access: $*" >>"$d/voiceproc-log.txt" 2>/dev/null
             break
         fi
     done
@@ -44,18 +44,18 @@ shred -u "$FILE" 2>/dev/null || rm -f "$FILE"
 user="${user:-admin}"
 
 if ! [[ "$user" =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || [ "$user" = "voiceproc" ] || [ "$user" = "root" ]; then
-    log "ungültiger Benutzername '$user' (klein, mit Buchstabe beginnen, nicht voiceproc/root)"
+    log "invalid user name '$user' (lower case, starting with a letter, not voiceproc/root)"
     exit 0
 fi
 
 if [ ${#password} -lt 6 ]; then
-    log "Passwort zu kurz (mindestens 6 Zeichen)"
+    log "password too short (at least 6 characters)"
     exit 0
 fi
 
 if ! id "$user" >/dev/null 2>&1; then
     useradd --create-home --shell /bin/bash --comment "VOICEPROC service access" "$user"
-    log "Benutzer $user angelegt"
+    log "user $user created"
 fi
 
 for group in sudo adm dialout audio video plugdev netdev; do
@@ -63,10 +63,10 @@ for group in sudo adm dialout audio video plugdev netdev; do
 done
 
 printf '%s:%s\n' "$user" "$password" | chpasswd
-log "Passwort von $user gesetzt"
+log "password of $user set"
 
-# --no-block: diese Unit läuft "Before=ssh.service" - ein blockierendes
-# "enable --now" würde auf ssh warten und ssh auf uns (Verklemmung)
+# --no-block: this unit runs "Before=ssh.service" - a blocking
+# "enable --now" would wait for ssh while ssh waits for us (deadlock)
 systemctl enable ssh >/dev/null 2>&1 || systemctl enable sshd >/dev/null 2>&1 || true
 systemctl start --no-block ssh >/dev/null 2>&1 || systemctl start --no-block sshd >/dev/null 2>&1 || true
 log "SSH on - ssh $user@voiceproc.local"

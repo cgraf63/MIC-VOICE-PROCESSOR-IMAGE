@@ -1,17 +1,17 @@
 #!/bin/bash
 # ============================================================
-# Baut das fertige Image des MIC VOICE PROCESSOR (Raspberry Pi, 64 Bit)
+# Builds the ready-made MIC VOICE PROCESSOR image (Raspberry Pi, 64-bit)
 #
-#   offizielles Raspberry Pi OS Lite (64 Bit)
-#   + Voice-Prozessor (Python, numpy/scipy, PortAudio), Dienstbenutzer "voiceproc"
-#   + WLAN-Einrichtung per Hotspot "VOICEPROC-Setup"
+#   official Raspberry Pi OS Lite (64-bit)
+#   + voice processor (Python, numpy/scipy, PortAudio), service user "voiceproc"
+#   + Wi-Fi setup hotspot "VOICEPROC-Setup"
 #   -> out/voiceproc-<version>-arm64.img.xz (+ .sha256)
 #
 # Needs: Linux, root, losetup, parted, e2fsprogs, zerofree, xz, curl.
 # On x86 also qemu-user-static (binfmt with the "F" flag), see the
 # GitHub workflow. On an arm64 machine (e.g. a Pi 5) it runs natively.
 #
-#   sudo ./build.sh [--version 1.0.0] [--app URL|PFAD] [--branch main] [--base URL|FILE]
+#   sudo ./build.sh [--version 1.0.0] [--app URL|PATH] [--branch main] [--base URL|FILE]
 # ============================================================
 
 set -Eeuo pipefail
@@ -152,9 +152,9 @@ cp -L /etc/resolv.conf "$ROOT/etc/resolv.conf"
 
 rm -rf "$ROOT/tmp/voiceproc-image"
 cp -r "$HERE/files" "$ROOT/tmp/voiceproc-image"
-# Voice-Prozessor als Git-Kopie: öffentliches Repo (Standard) oder --app URL|PFAD
+# Voice processor as a git checkout: public repo (default) or --app URL|PATH
 case "$APP" in /*) APP="file://$APP" ;; esac
-echo "Voice-Prozessor: $APP ($APP_BRANCH)"
+echo "Voice processor: $APP ($APP_BRANCH)"
 git -c safe.directory='*' clone --quiet --depth 50 --branch "$APP_BRANCH" "$APP" "$ROOT/tmp/voiceproc-image/app" 2>/dev/null \
     || git -c safe.directory='*' clone --quiet --depth 50 "$APP" "$ROOT/tmp/voiceproc-image/app"
 APP_COMMIT="$(git -C "$ROOT/tmp/voiceproc-image/app" rev-parse --short HEAD)"
@@ -220,8 +220,8 @@ rm -f "$IMG"
 
 cat >"$OUT/$NAME.info.txt" <<EOF
 MIC VOICE PROCESSOR Image $VERSION (arm64, Raspberry Pi Zero 2 W / 3 / 4 / 5)
-Basis:         $BASE_NAME
-Voice-Proz.:   $APP_COMMIT
+Base:          $BASE_NAME
+Voice proc:    $APP_COMMIT
 Built:         $(date -u +%Y-%m-%dT%H:%M:%SZ)
 SHA-256:       $(cut -d' ' -f1 "$OUT/$NAME.img.xz.sha256")
 EOF

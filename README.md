@@ -1,45 +1,47 @@
 # MIC VOICE PROCESSOR – Image
 
-Baut das fertige SD-Karten-Image für den [MIC VOICE PROCESSOR](https://github.com/cgraf63/MIC-VOICE-PROCESSOR) (Raspberry Pi Zero 2 W, 3, 4, 5, 64 Bit). Dieses Repo ist privat. Der Code des Voice-Prozessors liegt im öffentlichen Repo und wird beim Bau von dort geklont.
+Builds the ready-made SD card image for the [MIC VOICE PROCESSOR](https://github.com/cgraf63/MIC-VOICE-PROCESSOR) (Raspberry Pi Zero 2 W, 3, 4, 5, 64-bit). This repo is private. The voice processor code lives in the public repo and is cloned from there during the build.
 
-## Image bauen
+## Building the image
 
-GitHub: **Actions → Image bauen → Run workflow**.
-- **Version**: optional, z. B. `0.2.0`. Leer lassen ergibt das Datum.
-- **Branch**: der Branch von MIC-VOICE-PROCESSOR, normalerweise `main`.
+GitHub: **Actions → Build image → Run workflow**.
+- **Version**: optional, e.g. `0.2.0`. Left empty, the date is used.
+- **Branch**: the branch of MIC-VOICE-PROCESSOR, normally `main`.
 
-Nach etwa 1–2 Stunden (x86-Runner mit qemu-Emulation) liegt das Image im Release **v&lt;version&gt;** dieses Repos, zusammen mit einer `.sha256`- und einer `.info.txt`-Datei.
+After about 1–2 hours (x86 runner with qemu emulation) the image is in the release **v&lt;version&gt;** of this repo, together with a `.sha256` and an `.info.txt` file.
 
-Lokal unter Linux (root; auf x86 zusätzlich `qemu-user-static`):
+Locally on Linux (root; on x86 also `qemu-user-static`):
 
 ```bash
 sudo ./build.sh --version 0.2.0
-sudo ./build.sh --app /pfad/zu/MIC-VOICE-PROCESSOR   # lokale Arbeitskopie statt GitHub
+sudo ./build.sh --app /path/to/MIC-VOICE-PROCESSOR   # local working copy instead of GitHub
 ```
 
-## Was im Image steckt
+## What's in the image
 
-| Datei | Zweck |
+| File | Purpose |
 |---|---|
-| `build.sh` | Basis-Image (Raspberry Pi OS Lite) laden, vergrössern, im chroot anpassen, verkleinern, mit xz packen |
-| `files/customize.sh` | läuft im Image: ruft `deploy/install.sh --image` des Voice-Prozessors auf, Probelauf, WLAN-Einrichtung, Service-Zugang, Hostname |
-| `files/wifi-setup.py` | Hotspot **VOICEPROC-Setup** und Captive Portal für die WLAN-Wahl, Wächter bei WLAN-Verlust, WPA2-Fallback, Protokoll `voiceproc-log.txt` auf der Boot-Partition |
-| `files/wifi-powersave-off.conf` | WLAN-Stromsparen aus (wichtig beim Zero 2 W) |
-| `files/voiceproc-access.sh` | Service-Zugang über `voiceproc-access.txt` auf der Boot-Partition |
+| `build.sh` | download the base image (Raspberry Pi OS Lite), grow it, customise it in a chroot, shrink it, compress with xz |
+| `files/customize.sh` | runs inside the image: calls `deploy/install.sh --image` of the voice processor, smoke test, Wi-Fi setup, service access, hostname |
+| `files/wifi-setup.py` | hotspot **VOICEPROC-Setup** and captive portal to choose the Wi-Fi, watchdog on Wi-Fi loss, WPA2 fallback, log `voiceproc-log.txt` on the boot partition |
+| `files/wifi-powersave-off.conf` | Wi-Fi power saving off (important on the Zero 2 W) |
+| `files/voiceproc-access.sh` | service access via `voiceproc-access.txt` on the boot partition |
 
-`/opt/voiceproc` ist im Image eine Git-Kopie von MIC-VOICE-PROCESSOR. Updates kommen deshalb später direkt über **SYSTEM → Software-Update** in der Oberfläche. Ein neues Image braucht es nur für Änderungen am System selbst (WLAN-Einrichtung, Basis-OS).
+In the image, `/opt/voiceproc` is a git checkout of MIC-VOICE-PROCESSOR. Updates therefore come later straight from **SYSTEM → Software update** in the web UI. A new image is only needed for changes to the system itself (Wi-Fi setup, base OS).
 
-## Erster Start
+## First start
 
-1. Das Image mit dem **Raspberry Pi Imager** schreiben (*Eigenes Image verwenden*), ohne Anpassungen.
-2. Pi einschalten. Ohne Netzwerkkabel erscheint nach etwa 1,5 Minuten das WLAN **VOICEPROC-Setup**. Mit dem Handy verbinden und dein WLAN wählen. Der Zero 2 W kann nur 2,4 GHz.
-3. Im Browser **http://voiceproc.local:8080/** öffnen.
+1. Write the image with the **Raspberry Pi Imager** (*Use custom*), without customisation.
+2. Power up the Pi. Without a network cable, the Wi-Fi **VOICEPROC-Setup** appears after about 1.5 minutes. Join it with your phone and choose your Wi-Fi. The Zero 2 W only supports 2.4 GHz.
+3. Open **http://voiceproc.local:8080/** in the browser.
 
-Service-Zugang (SSH): auf der Boot-Partition eine Datei `voiceproc-access.txt` anlegen:
+Service access (SSH): create a file `voiceproc-access.txt` on the boot partition:
 
 ```
 user=admin
-password=MeinGeheimnis123
+password=MySecret123
 ```
 
-Das Image-System ist vom SHACK-SERVER-Image übernommen.
+At the next boot the Pi creates the user (with sudo), switches SSH on and deletes the file again. Then: `ssh admin@voiceproc.local`.
+
+The image system is taken from the SHACK-SERVER image.

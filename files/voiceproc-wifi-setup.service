@@ -1,5 +1,5 @@
 [Unit]
-Description=MIC VOICE PROCESSOR WLAN-Einrichtung (Hotspot nur ohne Netzwerk)
+Description=MIC VOICE PROCESSOR Wi-Fi setup (hotspot only without a network)
 After=NetworkManager.service
 Wants=NetworkManager.service
 

@@ -1,14 +1,14 @@
 #!/bin/bash
 # ============================================================
-# Läuft IM Raspberry-Pi-OS-Dateisystem (chroot) als root.
-# Wird von build.sh aufgerufen - nicht auf einem echten Pi ausführen.
+# Runs INSIDE the Raspberry Pi OS file system (chroot) as root.
+# Called by build.sh - do not run on a real Pi.
 #
-# Installiert, was deploy/install.sh installiert, plus WLAN-Hotspot,
-# Service-Zugang und Hostname. Abgeleitet vom SHACK-SERVER-Image.
+# Installs what deploy/install.sh installs, plus the Wi-Fi hotspot,
+# service access and hostname. Derived from the SHACK-SERVER image.
 # ============================================================
 
 set -Eeuo pipefail
-trap 'echo "FEHLER in customize.sh Zeile $LINENO: $BASH_COMMAND" >&2' ERR
+trap 'echo "ERROR in customize.sh line $LINENO: $BASH_COMMAND" >&2' ERR
 
 IMAGE_VERSION="${IMAGE_VERSION:-dev}"
 APP_COMMIT="${APP_COMMIT:-unknown}"
@@ -24,29 +24,29 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 step() { echo; echo "== $* =="; }
 
 
-step "Basis-Image"
+step "Base image"
 . /etc/os-release
 echo "$PRETTY_NAME, $(uname -m)"
-[ "$(dpkg --print-architecture)" = arm64 ] || { echo "kein arm64-Image"; exit 1; }
+[ "$(dpkg --print-architecture)" = arm64 ] || { echo "not an arm64 image"; exit 1; }
 
 KEEP=/tmp/voiceproc-keep
 mkdir -p "$KEEP"
 cp -a /etc/machine-id "$KEEP/" 2>/dev/null || true
 ssh_keys_before="$(ls /etc/ssh/ssh_host_* 2>/dev/null || true)"
 
-# im chroot dürfen keine Dienste starten
+# no services may start in the chroot
 printf '#!/bin/sh\nexit 101\n' >/usr/sbin/policy-rc.d
 chmod 755 /usr/sbin/policy-rc.d
 
 
-step "Voice-Prozessor (deploy/install.sh --image)"
+step "Voice processor (deploy/install.sh --image)"
 apt-get update
 apt-get install -y --no-install-recommends git iw rfkill
 VOICEPROC_REMOTE="${VOICEPROC_REMOTE:-https://github.com/cgraf63/MIC-VOICE-PROCESSOR.git}" \
     bash "$FILES/app/deploy/install.sh" --image
 
 
-step "Probelauf"
+step "Smoke test"
 (cd "$APP/backend" && exec runuser -u "$APP_USER" -- "$APP/venv/bin/python" -m voiceproc --simulate --port 18080 \
     --state /tmp/voiceproc-smoke.json) &
 smoke=$!
@@ -61,12 +61,12 @@ done
 kill "$smoke" 2>/dev/null || true
 wait "$smoke" 2>/dev/null || true
 rm -f /tmp/voiceproc-smoke.json
-[ "$ok" = 1 ] || { echo "Voice-Prozessor hat nicht geantwortet"; exit 1; }
-echo "Voice-Prozessor antwortet"
+[ "$ok" = 1 ] || { echo "the voice processor did not answer"; exit 1; }
+echo "the voice processor answers"
 find "$APP" -name __pycache__ -prune -exec rm -rf {} +
 
 
-step "WLAN-Einrichtung (Hotspot)"
+step "Wi-Fi setup (hotspot)"
 install -d "$LIB"
 install -m 755 "$FILES/wifi-setup.py" "$LIB/wifi-setup.py"
 python3 -m py_compile "$LIB/wifi-setup.py"
@@ -79,7 +79,7 @@ install -d /etc/NetworkManager/conf.d
 install -m 644 "$FILES/wifi-powersave-off.conf" /etc/NetworkManager/conf.d/voiceproc-wifi-powersave-off.conf
 
 
-step "Service-Zugang (voiceproc-access.txt auf bootfs)"
+step "Service access (voiceproc-access.txt on bootfs)"
 install -m 755 "$FILES/voiceproc-access.sh" "$LIB/voiceproc-access.sh"
 install -m 644 "$FILES/voiceproc-access.service" /etc/systemd/system/voiceproc-access.service
 ln -sf /etc/systemd/system/voiceproc-access.service /etc/systemd/system/multi-user.target.wants/voiceproc-access.service
@@ -94,7 +94,7 @@ else
 fi
 
 
-step "Versionsinfo"
+step "Version info"
 cat >/etc/voiceproc-image <<EOF
 VOICEPROC_IMAGE_VERSION=$IMAGE_VERSION
 VOICEPROC_IMAGE_BUILT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -104,7 +104,7 @@ EOF
 cat /etc/voiceproc-image
 
 
-step "Aufräumen"
+step "Clean up"
 rm -f /usr/sbin/policy-rc.d
 apt-get clean
 rm -rf /var/lib/apt/lists/* /root/.cache /var/tmp/*
@@ -120,4 +120,4 @@ fi
 rm -rf "$KEEP"
 
 echo
-echo "customize.sh fertig"
+echo "customize.sh done"

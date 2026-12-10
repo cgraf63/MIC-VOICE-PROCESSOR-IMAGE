@@ -1,21 +1,21 @@
-# Baut das fertige Image (Actions -> Image bauen -> Run workflow).
-# Das Image bleibt in diesem PRIVATEN Repo: jeder Lauf legt es in ein
-# (privates) Release "v<version>" - rechts auf der Repo-Seite unter Releases.
+# Builds the ready-made image (Actions -> Build image -> Run workflow).
+# The image stays in this PRIVATE repo: every run puts it into a
+# (private) release "v<version>" - on the right of the repo page under Releases.
 #
-# x86-Runner + qemu (arm64-Runner sind nur für öffentliche Repos kostenlos).
-# Abgeleitet vom Image-Workflow des SHACK-SERVER.
+# x86 runner + qemu (arm64 runners are free for public repos only).
+# Derived from the SHACK-SERVER image workflow.
 
-name: Image bauen
+name: Build image
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Image-Version (leer = Datum, z. B. 2026.12.09)"
+        description: "Image version (empty = date, e.g. 2026.12.09)"
         required: false
         default: ""
       branch:
-        description: "Branch von MIC-VOICE-PROCESSOR"
+        description: "Branch of MIC-VOICE-PROCESSOR"
         required: false
         default: "main"
   push:
@@ -31,12 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Speicherplatz freigeben
+      - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h /
 
-      - name: Werkzeuge
+      - name: Tools
         run: |
           sudo apt-get update
           sudo apt-get install -y parted e2fsprogs zerofree xz-utils fdisk util-linux git
@@ -54,12 +54,12 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Version: $v"
 
-      - name: Image bauen
+      - name: Build image
         run: sudo WORK_DIR="$RUNNER_TEMP/work" ./build.sh --version "${{ steps.version.outputs.version }}" --branch "${{ inputs.branch || 'main' }}"
 
-      # Das Image kommt in ein Release dieses PRIVATEN Repos (zählt nicht zum
-      # Artefakt-Speicher und wird nicht nach 30 Tagen gelöscht).
-      # Gleiche Version nochmals: die Dateien werden ersetzt.
+      # The image goes into a release of this PRIVATE repo (does not count
+      # against artifact storage and is not deleted after 30 days).
+      # Same version again: the files are replaced.
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
